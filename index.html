@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClassicaWorld — Classical Music by Country</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"></script>
+<style>
+  :root {
+    --cream: #fdf6ee;
+    --warm-white: #faf4ec;
+    --burgundy: #7a1c2e;
+    --burgundy-light: #9b2335;
+    --burgundy-dark: #560d1c;
+    --gold: #c9a84c;
+    --gold-light: #e2c97e;
+    --text-dark: #1a0a0e;
+    --text-mid: #4a2030;
+    --text-light: #8a6070;
+    --border: rgba(122,28,46,0.15);
+    --shadow: rgba(86,13,28,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Cormorant Garamond', serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── DECORATIVE BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 10% 20%, rgba(201,168,76,0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 80%, rgba(122,28,46,0.06) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    background: var(--burgundy-dark);
+    border-bottom: 3px solid var(--gold);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 40px,
+      rgba(201,168,76,0.04) 40px,
+      rgba(201,168,76,0.04) 41px
+    );
+  }
+
+  .header-inner {
+    position: relative;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 40px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .logo-ornament {
+    font-size: 1rem;
+    color: var(--gold);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    color: var(--cream);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: center;
+    line-height: 1.1;
+  }
+
+  h1 span {
+    color: var(--gold-light);
+    font-style: italic;
+  }
+
+  .tagline {
+    font-size: 1.05rem;
+    color: rgba(253,246,238,0.6);
+    font-style: italic;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  /* ── SEARCH ── */
+  .search-wrap {
+    position: relative;
+    z-index: 10;
+    max-width: 720px;
+    margin: 32px auto 0;
+    padding: 0 24px;
+  }
+
+  .search-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .search-input-wrap {
+    position: relative;
+    flex: 1;
+  }
+
+  .search-box {
+    width: 100%;
+    padding: 14px 46px 14px 20px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    border: 2px solid var(--border);
+    border-radius: 2px;
+    background: white;
+    color: var(--text-dark);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+
+  .search-box:focus {
+    border-color: var(--burgundy);
+    box-shadow: 0 2px 20px rgba(122,28,46,0.18);
+  }
+
+  .search-box::placeholder { color: var(--text-light); font-style: italic; }
+
+  .search-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--burgundy);
+    font-size: 1.1rem;
+    pointer-events: none;
+  }
+
+
+  .search-results {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 24px;
+    right: 24px;
+    background: white;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px var(--shadow);
+    z-index: 100;
+    display: none;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .search-result-item {
+    padding: 12px 18px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .search-result-item:hover { background: var(--warm-white); }
+  .search-result-item:last-child { border-bottom: none; }
+
+  .sr-composer { font-weight: 600; color: var(--burgundy); font-size: 1rem; }
+  .sr-piece { font-size: 0.9rem; color: var(--text-mid); font-style: italic; }
+  .sr-country { font-size: 0.8rem; color: var(--text-light); }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .section-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--burgundy-dark);
+    font-weight: 400;
+    letter-spacing: 0.05em;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px auto 0;
+    width: fit-content;
+  }
+
+  .divider-line { width: 60px; height: 1px; background: var(--gold); }
+  .divider-ornament { color: var(--gold); font-size: 1rem; }
+
+  /* ── COUNTRY CARDS ── */
+  .countries-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 56px;
+  }
+
+  .country-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--burgundy);
+    padding: 28px 24px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, border-top-color 0.2s;
+    box-shadow: 0 2px 8px var(--shadow);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .country-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 0;
+    background: linear-gradient(to top, rgba(122,28,46,0.04), transparent);
+    transition: height 0.3s;
+  }
+
+  .country-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 32px var(--shadow);
+    border-top-color: var(--gold);
+  }
+
+  .country-card:hover::after { height: 100%; }
+  .country-card.active { border-top-color: var(--gold); background: var(--warm-white); }
+
+  .country-flag { font-size: 2.8rem; margin-bottom: 10px; display: block; }
+
+  .country-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--burgundy-dark);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .country-composers-count {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* ── COMPOSERS PANEL ── */
+  .composers-panel {
+    display: none;
+    animation: fadeSlide 0.4s ease;
+  }
+
+  .composers-panel.visible { display: block; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-flag { font-size: 2rem; }
+
+  .panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    color: var(--burgundy-dark);
+    font-weight: 400;
+  }
+
+  .back-btn {
+    margin-left: auto;
+    padding: 8px 18px;
+    background: transparent;
+    border: 1px solid var(--burgundy);
+    color: var(--burgundy);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+  }
+
+  .back-btn:hover { background: var(--burgundy); color: white; }
+
+  /* ── COMPOSER ACCORDION ── */
+  .composer-item {
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+    background: white;
+    box-shadow: 0 1px 4px var(--shadow);
+    transition: box-shadow 0.2s;
+  }
+
+  .composer-item:hover { box-shadow: 0 4px 16px var(--shadow); }
+
+  .composer-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .composer-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--burgundy-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-light);
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    border: 2px solid var(--gold);
+  }
+
+  .composer-info { flex: 1; }
+
+  .composer-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--burgundy-dark);
+    font-weight: 700;
+  }
+
+  .composer-dates {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    font-style: italic;
+    margin-top: 2px;
+  }
+
+  .composer-toggle {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--burgundy);
+    font-size: 1rem;
+    transition: transform 0.3s, background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .composer-item.open .composer-toggle {
+    transform: rotate(180deg);
+    background: var(--burgundy);
+    color: white;
+  }
+
+  /* ── COMPOSITIONS LIST ── */
+  .compositions {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 0 22px 16px;
+  }
+
+  .composer-item.open .compositions { display: block; }
+
+  .composition-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(122,28,46,0.07);
+    cursor: pointer;
+    transition: padding-left 0.2s;
+  }
+
+  .composition-item:last-child { border-bottom: none; }
+  .composition-item:hover { padding-left: 8px; }
+
+  .comp-number {
+    width: 26px;
+    height: 26px;
+    background: var(--burgundy);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .comp-info { flex: 1; }
+
+  .comp-title {
+    font-size: 1rem;
+    color: var(--text-dark);
+    font-weight: 400;
+  }
+
+  .comp-year {
+    font-size: 0.8rem;
+    color: var(--text-light);
+    font-style: italic;
+  }
+
+  .play-btn {
+    padding: 6px 14px;
+    background: var(--burgundy);
+    color: white;
+    border: none;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .play-btn:hover { background: var(--burgundy-light); }
+
+  /* ── PLAYER MODAL ── */
+  .player-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,10,14,0.85);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(4px);
+  }
+
+  .player-overlay.visible { display: flex; }
+
+  .player-modal {
+    background: white;
+    border-top: 5px solid var(--gold);
+    max-width: 680px;
+    width: 100%;
+    padding: 32px;
+    position: relative;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+    animation: modalIn 0.3s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(20px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .player-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    width: 32px; height: 32px;
+    background: var(--burgundy-dark);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .player-close:hover { background: var(--burgundy-light); }
+
+  .player-composer-label {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 4px;
+  }
+
+  .player-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--burgundy-dark);
+    margin-bottom: 20px;
+    font-style: italic;
+    line-height: 1.3;
+  }
+
+  .youtube-wrapper {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%;
+    height: 0;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .youtube-wrapper iframe {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    border: none;
+  }
+
+  .player-note {
+    margin-top: 14px;
+    font-size: 0.8rem;
+    color: var(--text-light);
+    font-style: italic;
+    text-align: center;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 1;
+    background: var(--burgundy-dark);
+    border-top: 2px solid var(--gold);
+    text-align: center;
+    padding: 24px;
+    color: rgba(253,246,238,0.5);
+    font-size: 0.85rem;
+    font-style: italic;
+    letter-spacing: 0.06em;
+  }
+
+  footer span { color: var(--gold-light); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .countries-grid { grid-template-columns: 1fr; }
+    .header-inner { padding: 28px 20px 22px; }
+    h1 { font-size: 2rem; }
+    .player-modal { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo-ornament">♩ ♪ ♫ ♬</div>
+    <h1>Classica<span>World</span></h1>
+    <p class="tagline">Exploring the masterworks of classical music, country by country</p>
+  </div>
+</header>
+
+<!-- SEARCH -->
+<div class="search-wrap" style="position:relative;">
+  <div class="search-row">
+    <div class="search-input-wrap">
+      <input class="search-box" id="searchInput" type="text" placeholder="Search composers..." autocomplete="off">
+      <span class="search-icon">&#128269;</span>
+    </div>
+  </div>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- COUNTRY SELECTION -->
+  <div id="countryView">
+    <div class="section-title">
+      <h2>Select a Country</h2>
+      <div class="divider">
+        <div class="divider-line"></div>
+        <span class="divider-ornament">♦</span>
+        <div class="divider-line"></div>
+      </div>
+    </div>
+    <div class="countries-grid" id="countriesGrid"></div>
+  </div>
+
+  <!-- COMPOSERS PANEL -->
+  <div class="composers-panel" id="composersPanel">
+    <div class="panel-header">
+      <span class="panel-flag" id="panelFlag"></span>
+      <h2 class="panel-title" id="panelTitle"></h2>
+      <button class="back-btn" onclick="showCountries()">← All Countries</button>
+    </div>
+    <div id="composersList"></div>
+  </div>
+
+</main>
+
+<!-- PLAYER MODAL -->
+<div class="player-overlay" id="playerOverlay" onclick="closePlayer(event)">
+  <div class="player-modal">
+    <button class="player-close" onclick="closePlayerBtn()">✕</button>
+    <div class="player-composer-label" id="playerComposer"></div>
+    <div class="player-title" id="playerTitle"></div>
+    <div class="youtube-wrapper">
+      <iframe id="youtubeFrame" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+    </div>
+    <p class="player-note">Streaming via YouTube · Free to listen · No account required</p>
+  </div>
+</div>
+
+<footer>
+  <p><span>ClassicaWorld</span> · Celebrating the timeless masterworks of classical music · Free forever</p>
+</footer>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const DATA = {
+  countries: [
+    {
+      id: "germany",
+      name: "Germany",
+      flag: "🇩🇪",
+      composers: [
+        {
+          name: "Johann Sebastian Bach",
+          dates: "1685 – 1750",
+          initials: "JSB",
+          compositions: [
+            { title: "Brandenburg Concerto No. 1 in F Major", year: "1721", youtubeId: "VbCPaQcfMkc" },
+            { title: "Toccata and Fugue in D Minor", year: "c.1704", youtubeId: "Nnuq9PXbywA" },
+            { title: "Mass in B Minor", year: "1749", youtubeId: "YRND3jPVo-E" },
+            { title: "The Well-Tempered Clavier, Book I", year: "1722", youtubeId: "nPHAFGBNblA" },
+            { title: "St Matthew Passion", year: "1727", youtubeId: "tqFBm4oTsgg" }
+          ]
+        },
+        {
+          name: "Ludwig van Beethoven",
+          dates: "1770 – 1827",
+          initials: "LvB",
+          compositions: [
+            { title: "Symphony No. 5 in C Minor", year: "1808", youtubeId: "jv2WJMVPQi8" },
+            { title: "Symphony No. 9 in D Minor (Choral)", year: "1824", youtubeId: "ChygZLpJDNE" },
+            { title: "Piano Sonata No. 14 (Moonlight)", year: "1801", youtubeId: "jv2WJMVPQi8" },
+            { title: "Violin Concerto in D Major", year: "1806", youtubeId: "1QVK6LMDmqc" },
+            { title: "String Quartet No. 14 in C-sharp Minor", year: "1826", youtubeId: "0VFHM-LAtYs" }
+          ]
+        },
+        {
+          name: "Johannes Brahms",
+          dates: "1833 – 1897",
+          initials: "JB",
+          compositions: [
+            { title: "Symphony No. 1 in C Minor", year: "1876", youtubeId: "iy5CIDq7gKk" },
+            { title: "Piano Concerto No. 2 in B-flat Major", year: "1881", youtubeId: "QLCFGmMbHCg" },
+            { title: "A German Requiem", year: "1868", youtubeId: "PDj6cNpKi44" },
+            { title: "Violin Concerto in D Major", year: "1878", youtubeId: "pMBMGDcFNdY" },
+            { title: "Intermezzo in A Major, Op. 118 No. 2", year: "1893", youtubeId: "fImt0tQoGjs" }
+          ]
+        },
+        {
+          name: "Richard Wagner",
+          dates: "1813 – 1883",
+          initials: "RW",
+          compositions: [
+            { title: "Ride of the Valkyries", year: "1856", youtubeId: "GGL9bqJqDVE" },
+            { title: "Tristan und Isolde — Prelude", year: "1865", youtubeId: "CR_cbKKLtAA" },
+            { title: "Lohengrin — Bridal Chorus", year: "1850", youtubeId: "FQqVMJHChbo" },
+            { title: "The Ring Cycle — Das Rheingold", year: "1869", youtubeId: "R26QDKFH3hc" },
+            { title: "Tannhäuser Overture", year: "1845", youtubeId: "SIkME5yS3XA" }
+          ]
+        },
+        {
+          name: "Georg Friedrich Händel",
+          dates: "1685 – 1759",
+          initials: "GFH",
+          compositions: [
+            { title: "Messiah — Hallelujah Chorus", year: "1741", youtubeId: "IFTvpYpS6C0" },
+            { title: "Water Music Suite No. 1", year: "1717", youtubeId: "Sv1tqBEipWc" },
+            { title: "Music for the Royal Fireworks", year: "1749", youtubeId: "M-AHqNvRJFs" },
+            { title: "Zadok the Priest", year: "1727", youtubeId: "GGTGbardFKc" },
+            { title: "Sarabande from Keyboard Suite in D Minor", year: "1720", youtubeId: "yte3loyp1Ts" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "austria",
+      name: "Austria",
+      flag: "🇦🇹",
+      composers: [
+        {
+          name: "Wolfgang Amadeus Mozart",
+          dates: "1756 – 1791",
+          initials: "WAM",
+          compositions: [
+            { title: "Symphony No. 40 in G Minor", year: "1788", youtubeId: "latDiJ7Ib0A" },
+            { title: "Requiem in D Minor", year: "1791", youtubeId: "3yFK2qdlxjU" },
+            { title: "Piano Concerto No. 21 in C Major", year: "1785", youtubeId: "oLDMKwLDcJ4" },
+            { title: "The Magic Flute — Queen of the Night", year: "1791", youtubeId: "XaLY1be-3pY" },
+            { title: "Eine kleine Nachtmusik", year: "1787", youtubeId: "o1dBg__wsuo" }
+          ]
+        },
+        {
+          name: "Franz Schubert",
+          dates: "1797 – 1828",
+          initials: "FS",
+          compositions: [
+            { title: "Symphony No. 8 (Unfinished)", year: "1822", youtubeId: "uB1W4nFSb0A" },
+            { title: "Ave Maria", year: "1825", youtubeId: "Jmc7P6EGH2c" },
+            { title: "String Quintet in C Major", year: "1828", youtubeId: "_4psFv0xGcY" },
+            { title: "Winterreise Song Cycle", year: "1828", youtubeId: "JmcA_w-HYUQ" },
+            { title: "Piano Sonata in B-flat Major D.960", year: "1828", youtubeId: "q8t8BBb7oBA" }
+          ]
+        },
+        {
+          name: "Joseph Haydn",
+          dates: "1732 – 1809",
+          initials: "JH",
+          compositions: [
+            { title: "Symphony No. 94 (Surprise)", year: "1791", youtubeId: "7D13_eBKzSA" },
+            { title: "The Creation — Oratorio", year: "1798", youtubeId: "GZ-Ef7sETLg" },
+            { title: "String Quartet Op. 76 No. 3 (Emperor)", year: "1797", youtubeId: "rn8TKFKXK4Q" },
+            { title: "Trumpet Concerto in E-flat Major", year: "1796", youtubeId: "8YdnHcEGG2k" },
+            { title: "Symphony No. 104 (London)", year: "1795", youtubeId: "aadTHZzNPBg" }
+          ]
+        },
+        {
+          name: "Anton Bruckner",
+          dates: "1824 – 1896",
+          initials: "AB",
+          compositions: [
+            { title: "Symphony No. 7 in E Major", year: "1883", youtubeId: "cuXPkoOM6j4" },
+            { title: "Symphony No. 4 (Romantic)", year: "1874", youtubeId: "EFmL2ArOxhA" },
+            { title: "Te Deum in C Major", year: "1884", youtubeId: "H2Vb_MHR8I0" },
+            { title: "Symphony No. 9 in D Minor", year: "1894", youtubeId: "0hQnGSh3OWk" },
+            { title: "Mass No. 3 in F Minor", year: "1868", youtubeId: "HNXTKqLMtDc" }
+          ]
+        },
+        {
+          name: "Hugo Wolf",
+          dates: "1860 – 1903",
+          initials: "HW",
+          compositions: [
+            { title: "Mörike-Lieder — Verborgenheit", year: "1888", youtubeId: "z2YHHdO6pDY" },
+            { title: "Italian Serenade in G Major", year: "1887", youtubeId: "MH9eOGBxFqI" },
+            { title: "Goethe-Lieder — Mignon", year: "1888", youtubeId: "5gLhHF8AHEM" },
+            { title: "Der Corregidor — Opera", year: "1896", youtubeId: "5gLhHF8AHEM" },
+            { title: "Spanish Songbook", year: "1891", youtubeId: "UUkKEBbFuhU" }
+          ]
+        }
+      ]
+    },
+    {
+      id: "russia",
+      name: "Russia",
+      flag: "🇷🇺",
+      composers: [
+        {
+          name: "Pyotr Ilyich Tchaikovsky",
+          dates: "1840 – 1893",
+          initials: "PIT",
+          compositions: [
+            { title: "Swan Lake — Ballet Suite", year: "1876", youtubeId: "9cDpbBZQgqY" },
+            { title: "Piano Concerto No. 1 in B-flat Minor", year: "1875", youtubeId: "OkMVKRgJRJc" },
+            { title: "The Nutcracker Suite", year: "1892", youtubeId: "cdCgnmKFuBo" },
+            { title: "Symphony No. 6 (Pathetique)", year: "1893", youtubeId: "6IUSR9bSc80" },
+            { title: "Violin Concerto in D Major", year: "1878", youtubeId: "fmOd0-RHF6w" }
+          ]
+        },
+        {
+          name: "Sergei Rachmaninoff",
+          dates: "1873 – 1943",
+          initials: "SR",
+          compositions: [
+            { title: "Piano Concerto No. 2 in C Minor", year: "1901", youtubeId: "rEGOihjqO9g" },
+            { title: "Rhapsody on a Theme of Paganini", year: "1934", youtubeId: "qGGJbkSd8gI" },
+            { title: "Symphony No. 2 in E Minor", year: "1907", youtubeId: "K7OB8bQEqUg" },
+            { title: "Piano Concerto No. 3 in D Minor", year: "1909", youtubeId: "GHwkhHQH1Tk" },
+            { title: "Vespers (All-Night Vigil)", year: "1915", youtubeId: "GHZqZgQtSs4" }
+          ]
+        },
+        {
+          name: "Dmitri Shostakovich",
+          dates: "1906 – 1975",
+          initials: "DS",
+          compositions: [
+            { title: "Symphony No. 5 in D Minor", year: "1937", youtubeId: "w7L_RrUABmo" },
+            { title: "String Quartet No. 8 in C Minor", year: "1960", youtubeId: "V0UrFH9BGZM" },
+            { title: "Piano Concerto No. 2 in F Major", year: "1957", youtubeId: "HCkfVDsMpxg" },
+            { title: "Symphony No. 7 (Leningrad)", year: "1941", youtubeId: "ZaFjfgNmBJM" },
+            { title: "Cello Concerto No. 1 in E-flat Major", year: "1959", youtubeId: "OBuXMGlGEiE" }
+          ]
+        },
+        {
+          name: "Igor Stravinsky",
+          dates: "1882 – 1971",
+          initials: "IS",
+          compositions: [
+            { title: "The Rite of Spring", year: "1913", youtubeId: "EkwqPJZe8ms" },
+            { title: "The Firebird Suite", year: "1910", youtubeId: "BDuRz6AXEZk" },
+            { title: "Petrushka", year: "1911", youtubeId: "JiEaXFTkj6U" },
+            { title: "Symphony of Psalms", year: "1930", youtubeId: "gQ_EJhFVj7g" },
+            { title: "The Soldier's Tale", year: "1918", youtubeId: "e0g01WJhIqE" }
+          ]
+        },
+        {
+          name: "Modest Mussorgsky",
+          dates: "1839 – 1881",
+          initials: "MM",
+          compositions: [
+            { title: "Pictures at an Exhibition", year: "1874", youtubeId: "TMNpXYVmjIw" },
+            { title: "Night on Bald Mountain", year: "1867", youtubeId: "Dce0_IFqpIY" },
+            { title: "Boris Godunov — Opera", year: "1874", youtubeId: "3c3WWXY0Qzs" },
+            { title: "Songs and Dances of Death", year: "1877", youtubeId: "JzpJOKVkNAE" },
+            { title: "The Nursery Song Cycle", year: "1872", youtubeId: "5X05uIIjuXE" }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let currentCountry = null;
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+function init() {
+  renderCountries();
+  initSearch();
+}
+
+// ─────────────────────────────────────────────
+// RENDER COUNTRIES
+// ─────────────────────────────────────────────
+function renderCountries() {
+  const grid = document.getElementById('countriesGrid');
+  grid.innerHTML = DATA.countries.map(c => `
+    <div class="country-card" onclick="showComposers('${c.id}')">
+      <span class="country-flag">${c.flag}</span>
+      <div class="country-name">${c.name}</div>
+      <div class="country-composers-count">${c.composers.length} composers · ${c.composers.length * 5} compositions</div>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────
+// SHOW COMPOSERS FOR A COUNTRY
+// ─────────────────────────────────────────────
+function showComposers(countryId, openComposerName) {
+  const country = DATA.countries.find(c => c.id === countryId);
+  if (!country) return;
+  currentCountry = country;
+
+  document.getElementById('countryView').style.display = 'none';
+  const panel = document.getElementById('composersPanel');
+  panel.classList.add('visible');
+
+  document.getElementById('panelFlag').textContent = country.flag;
+  document.getElementById('panelTitle').textContent = `${country.name} — Masters of Classical Music`;
+
+  const list = document.getElementById('composersList');
+  list.innerHTML = country.composers.map((composer, ci) => `
+    <div class="composer-item" id="composer-${ci}">
+      <div class="composer-header" onclick="toggleComposer(${ci})">
+        <div class="composer-avatar">${composer.initials}</div>
+        <div class="composer-info">
+          <div class="composer-name">${composer.name}</div>
+          <div class="composer-dates">${composer.dates}</div>
+        </div>
+        <div class="composer-toggle">▾</div>
+      </div>
+      <div class="compositions">
+        ${composer.compositions.map((comp, pi) => `
+          <div class="composition-item" onclick="playPiece('${escHtml(composer.name)}', '${escHtml(comp.title)}', '${comp.youtubeId}')">
+            <div class="comp-number">${pi + 1}</div>
+            <div class="comp-info">
+              <div class="comp-title">${comp.title}</div>
+              <div class="comp-year">${comp.year}</div>
+            </div>
+            <button class="play-btn">▶ Play</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // If we came from search, auto-open the matched composer
+  if (openComposerName) {
+    const idx = country.composers.findIndex(c => c.name === openComposerName);
+    if (idx >= 0) {
+      setTimeout(() => toggleComposer(idx), 100);
+    }
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+function toggleComposer(idx) {
+  const el = document.getElementById(`composer-${idx}`);
+  el.classList.toggle('open');
+}
+
+// ─────────────────────────────────────────────
+// SHOW COUNTRIES
+// ─────────────────────────────────────────────
+function showCountries() {
+  document.getElementById('countryView').style.display = 'block';
+  const panel = document.getElementById('composersPanel');
+  panel.classList.remove('visible');
+  currentCountry = null;
+}
+
+// ─────────────────────────────────────────────
+// PLAYER
+// ─────────────────────────────────────────────
+function playPiece(composerName, title, youtubeId) {
+  document.getElementById('playerComposer').textContent = composerName;
+  document.getElementById('playerTitle').textContent = title;
+  document.getElementById('youtubeFrame').src =
+    `https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`;
+  document.getElementById('playerOverlay').classList.add('visible');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePlayer(e) {
+  if (e.target === document.getElementById('playerOverlay')) closePlayerBtn();
+}
+
+function closePlayerBtn() {
+  document.getElementById('playerOverlay').classList.remove('visible');
+  document.getElementById('youtubeFrame').src = '';
+  document.body.style.overflow = '';
+}
+
+// ─────────────────────────────────────────────
+// SEARCH
+// ─────────────────────────────────────────────
+// Global search index stored here so handleSearchClick can access items by index
+let searchIndexGlobal = [];
+
+function initSearch() {
+  // Build flat search index
+  searchIndexGlobal = [];
+  DATA.countries.forEach(country => {
+    country.composers.forEach(composer => {
+      searchIndexGlobal.push({
+        type: 'composer',
+        country: country.name,
+        countryId: country.id,
+        countryFlag: country.flag,
+        composer: composer.name,
+        title: composer.name,
+        subtitle: country.flag + ' ' + country.name + ' · ' + composer.dates,
+        youtubeId: null,
+        year: null
+      });
+    });
+  });
+
+  const fuse = new Fuse(searchIndexGlobal, {
+    keys: ['title', 'composer', 'country'],
+    threshold: 0.38,
+    minMatchCharLength: 2,
+    includeScore: true
+  });
+
+  const input = document.getElementById('searchInput');
+  const resultsBox = document.getElementById('searchResults');
+
+  function runSearch() {
+    const q = input.value.trim();
+    if (q.length < 2) { resultsBox.style.display = 'none'; return; }
+
+    const results = fuse.search(q).slice(0, 10);
+    if (!results.length) {
+      resultsBox.innerHTML = '<div class="search-result-item" style="color:var(--text-light);font-style:italic;">No results found</div>';
+      resultsBox.style.display = 'block';
+      return;
+    }
+
+    resultsBox.innerHTML = results.map(r => {
+      const idx = searchIndexGlobal.indexOf(r.item);
+      const item = r.item;
+      const icon = item.type === 'composition' ? '&#127925;' : '&#127932;';
+      const label = item.type === 'composition' ? 'Composition' : 'Composer';
+      return '<div class="search-result-item" onclick="handleSearchClick(' + idx + ')">'
+        + '<div class="sr-composer">' + item.title + '</div>'
+        + '<div class="sr-piece">' + item.subtitle + '</div>'
+        + '<div class="sr-country">' + icon + ' ' + label + '</div>'
+        + '</div>';
+    }).join('');
+    resultsBox.style.display = 'block';
+  }
+
+  input.addEventListener('input', runSearch);
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-wrap')) resultsBox.style.display = 'none';
+  });
+}
+
+function handleSearchClick(idx) {
+  const item = searchIndexGlobal[idx];
+  if (!item) return;
+  document.getElementById('searchResults').style.display = 'none';
+  document.getElementById('searchInput').value = '';
+  if (item.type === 'composer') {
+    showComposers(item.countryId, item.composer);
+  } else {
+    showComposers(item.countryId, item.composer);
+    setTimeout(() => {
+      playPiece(item.composer, item.title, item.youtubeId);
+    }, 350);
+  }
+}
+
+// ─────────────────────────────────────────────
+// START
+// ─────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
